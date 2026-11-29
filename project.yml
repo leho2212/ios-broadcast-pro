@@ -1,0 +1,56 @@
+# Proyecto Xcode generado con XcodeGen (`xcodegen generate`). El .xcodeproj no se guarda en el repositorio.
+name: BroadcastPro
+options:
+  bundleIdPrefix: com.broadcastpro
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: es
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  BroadcastPro:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/BroadcastCore
+      - path: App/Sources
+      - path: App/Resources
+        optional: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Broadcast Pro
+        CFBundleDevelopmentRegion: es
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        NSCameraUsageDescription: Broadcast Pro usa la cámara para transmitir vídeo a vMix u otro receptor.
+        NSMicrophoneUsageDescription: Broadcast Pro usa el micrófono para enviar el audio junto con el vídeo.
+        NSLocalNetworkUsageDescription: Broadcast Pro necesita la red local para enviar la señal a vMix (SRT, RTP) y para que vMix se conecte al iPhone (RTSP, SRT Listener).
+        UIFileSharingEnabled: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.broadcastpro.ios
+        PRODUCT_NAME: BroadcastPro
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/Vendor/srt/include
+        "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]": $(SRCROOT)/Vendor/srt/iphoneos/lib
+        "LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]": $(SRCROOT)/Vendor/srt/iphonesimulator/lib
+        OTHER_LDFLAGS: -lsrt -lmbedtls -lmbedx509 -lmbedcrypto -lc++
+        ENABLE_BITCODE: NO
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO

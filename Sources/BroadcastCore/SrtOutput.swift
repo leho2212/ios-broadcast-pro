@@ -131,7 +131,7 @@ public final class SrtOutput: BaseSink, @unchecked Sendable {
         if !streamId.isEmpty { _ = setString(s, SRTO_STREAMID, streamId) }
     }
 
-    private func sockaddr(_ host: String, _ port: Int) throws -> IPv4Endpoint {
+    private func endpoint(_ host: String, _ port: Int) throws -> IPv4Endpoint {
         try IPv4Endpoint(host: host, port: port)
     }
 
@@ -148,7 +148,7 @@ public final class SrtOutput: BaseSink, @unchecked Sendable {
             ls = srt_create_socket()
             try configure(ls)
             setBool(ls, SRTO_REUSEADDR, true)
-            let ep = try sockaddr("0.0.0.0", port)
+            let ep = try endpoint("0.0.0.0", port)
             try check(ep.withSockaddr { srt_bind(ls, $0, Int32($1)) }, "No se pudo abrir el puerto SRT \(port)")
             try check(srt_listen(ls, 1), "srt_listen")
             lock.lock(); listenSock = ls; lock.unlock()
@@ -164,7 +164,7 @@ public final class SrtOutput: BaseSink, @unchecked Sendable {
             var addr = sockaddr_in()
             var len = Int32(MemoryLayout<sockaddr_in>.size)
             let accepted = withUnsafeMutablePointer(to: &addr) {
-                $0.withMemoryRebound(to: CSRT.sockaddr.self, capacity: 1) { srt_accept(ls, $0, &len) }
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { srt_accept(ls, $0, &len) }
             }
             if accepted == SRT_INVALID_SOCK {
                 if !keepRunning { return nil }
@@ -180,10 +180,10 @@ public final class SrtOutput: BaseSink, @unchecked Sendable {
         let s = srt_create_socket()
         do {
             try configure(s)
-            let remote = try sockaddr(host, port)
+            let remote = try endpoint(host, port)
             if rendezvous {
                 setBool(s, SRTO_RENDEZVOUS, true)
-                let local = try sockaddr("0.0.0.0", port)
+                let local = try endpoint("0.0.0.0", port)
                 try check(local.withSockaddr { srt_bind(s, $0, Int32($1)) }, "srt_bind")
             }
             try check(remote.withSockaddr { srt_connect(s, $0, Int32($1)) }, "No hay respuesta en srt://\(host):\(port)")
@@ -268,13 +268,14 @@ public final class SrtOutput: BaseSink, @unchecked Sendable {
         }
     }
 
-    public override func send(_ frame: EncodedFrame) throws {
+    public override func send(_ frame: EncodedFrame) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
-        if sock == SRT_INVALID_SOCK { stats.framesDropped(); return }
+        if sock == SRT_INVALID_SOCK { stats.framesDropped(); return false }
         switch frame.kind {
         case .video: muxer.writeVideo(frame.data, ptsUs: frame.ptsUs, keyFrame: frame.isKeyFrame)
         case .audio: muxer.writeAudio(frame.data, ptsUs: frame.ptsUs)
         }
+        return sock != SRT_INVALID_SOCK
     }
 
     public override func describeEndpoint() -> String {

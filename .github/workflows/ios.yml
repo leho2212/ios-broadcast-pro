@@ -1,0 +1,133 @@
+name: Compilación y pruebas iOS
+
+on:
+  push:
+    branches: [ main, 'claude/**' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: Núcleo de protocolos en Linux (FFmpeg como receptor)
+    runs-on: ubuntu-latest
+    container: swift:6.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar FFmpeg y libsrt
+        run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg libsrt-openssl-dev pkg-config
+      - name: Pruebas (TS, RTP+SDP, RTSP, SRT, rutas de red)
+        run: swift test 2>&1 | tee core-linux.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pruebas-nucleo-linux
+          path: |
+            core-linux.log
+            test-output/received/*.log
+            test-output/received/*.sdp
+
+  core-macos:
+    name: Núcleo de protocolos en macOS
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar FFmpeg y libsrt
+        run: brew install ffmpeg srt pkg-config
+      - name: Pruebas
+        run: swift test 2>&1 | tee core-macos.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pruebas-nucleo-macos
+          path: core-macos.log
+
+  app:
+    name: App iOS (IPA sin firmar + prueba en simulador)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: brew install xcodegen ffmpeg coreutils srt
+      - name: Versión de Xcode
+        run: xcodebuild -version
+      - name: Caché de libsrt para iOS
+        id: cache-srt
+        uses: actions/cache@v4
+        with:
+          path: Vendor/srt
+          key: libsrt-ios-${{ hashFiles('ci/build_libsrt_ios.sh') }}
+      - name: Compilar libsrt + mbedTLS para iOS
+        if: steps.cache-srt.outputs.cache-hit != 'true'
+        run: ./ci/build_libsrt_ios.sh
+      - name: Generar proyecto Xcode
+        run: xcodegen generate
+      - name: Compilar para iPhone (sin firmar)
+        run: |
+          set -o pipefail
+          xcodebuild -project BroadcastPro.xcodeproj -scheme BroadcastPro -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build-iphoneos.log | grep -E "error:|warning: .*BroadcastPro|BUILD" || true
+          test -d build/dd/Build/Products/Release-iphoneos/BroadcastPro.app
+      - name: Empaquetar IPA sin firmar
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/BroadcastPro.app dist/Payload/
+          (cd dist && zip -qr BroadcastPro-sin-firmar.ipa Payload && rm -rf Payload)
+          shasum -a 256 dist/*.ipa > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BroadcastPro-ipa
+          path: dist/
+      - name: Compilar para el simulador
+        run: |
+          set -o pipefail
+          xcodebuild -project BroadcastPro.xcodeproj -scheme BroadcastPro -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-sim.log | grep -E "error:|BUILD" || true
+          test -d build/dd/Build/Products/Debug-iphonesimulator/BroadcastPro.app
+      - name: Prueba de extremo a extremo en el simulador (RTSP y SRT → FFmpeg)
+        run: ./ci/e2e_simulator.sh build/dd/Build/Products/Debug-iphonesimulator/BroadcastPro.app
+      - name: Resumen
+        if: always()
+        run: |
+          cat e2e/RESUMEN.txt || true
+          { echo '```'; cat e2e/RESUMEN.txt 2>/dev/null || echo 'Sin resultados (falló un paso anterior)'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-simulador
+          path: |
+            e2e/
+            build-*.log
+      - name: Publicar resultados en la rama resultados-ci
+        if: always() && github.event_name == 'push'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p resultados && cp build-*.log resultados/ 2>/dev/null || true
+          [ -d e2e ] && cp -R e2e/. resultados/ || true
+          rm -f resultados/*.mkv resultados/*.ts
+          cd resultados
+          git init -q -b resultados-ci
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          echo "Resultados de ${GITHUB_SHA} (${GITHUB_RUN_ID}, rama ${GITHUB_REF_NAME})" > COMMIT.txt
+          git add -A && git commit -qm "Resultados ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" resultados-ci
+      - name: Publicar versión preliminar «ultima-compilacion» (rama main)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima-compilacion --cleanup-tag -y || true
+          gh release create ultima-compilacion dist/* --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "Última compilación iOS (${GITHUB_SHA::7})" \
+            --notes "IPA SIN FIRMAR compilado desde main (${GITHUB_SHA::7}). Para instalarlo hay que firmarlo con una cuenta de Apple (ver docs/INSTALACION.md). Resultado de la prueba en el simulador: pestaña Actions. Pendiente de validación física: iPhone real, cámara, vMix, 4K y 60 fps."

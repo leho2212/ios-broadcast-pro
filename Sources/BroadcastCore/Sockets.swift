@@ -34,7 +34,7 @@ public struct IPv4Endpoint: Equatable, Sendable, CustomStringConvertible {
         a.sin_family = sa_family_t(AF_INET)
         a.sin_port = in_port_t(UInt16(port).bigEndian)
         if host.isEmpty || host == "0.0.0.0" {
-            a.sin_addr.s_addr = INADDR_ANY
+            a.sin_addr.s_addr = 0 // INADDR_ANY
         } else if inet_pton(AF_INET, host, &a.sin_addr) != 1 {
             var hints = addrinfo()
             hints.ai_family = AF_INET

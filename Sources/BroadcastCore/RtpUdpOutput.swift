@@ -67,8 +67,8 @@ public final class RtpUdpOutput: BaseSink, @unchecked Sendable {
                                 audio: a, audioMedia: a.map { _ in .init(port: audioPort, payloadType: audioPayloadType) })
     }
 
-    public override func send(_ frame: EncodedFrame) throws {
-        guard let socket, let dest else { return }
+    public override func send(_ frame: EncodedFrame) throws -> Bool {
+        guard let socket, let dest else { return false }
         var firstError: Error?
         packLock.lock()
         switch frame.kind {
@@ -88,6 +88,7 @@ public final class RtpUdpOutput: BaseSink, @unchecked Sendable {
         maybeSendRtcp()
         if let firstError { throw firstError }
         if state != .live { setState(.live, nil) }
+        return true
     }
 
     public override func onIdle() { maybeSendRtcp() }

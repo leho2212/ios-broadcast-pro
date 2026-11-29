@@ -108,7 +108,7 @@ public final class RtspServer: BaseSink, @unchecked Sendable {
 
     // MARK: - Envío
 
-    public override func send(_ frame: EncodedFrame) throws {
+    public override func send(_ frame: EncodedFrame) throws -> Bool {
         lock.lock(); let targets = sessions.values.filter { $0.playing }; lock.unlock()
         packLock.lock()
         switch frame.kind {
@@ -121,6 +121,7 @@ public final class RtspServer: BaseSink, @unchecked Sendable {
         }
         packLock.unlock()
         housekeeping()
+        return !targets.isEmpty
     }
 
     public override func onIdle() { housekeeping() }
