@@ -99,7 +99,7 @@ jobs:
         if: always()
         run: |
           cat e2e/RESUMEN.txt || true
-          { echo '```'; cat e2e/RESUMEN.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; cat e2e/RESUMEN.txt 2>/dev/null || echo 'Sin resultados (falló un paso anterior)'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

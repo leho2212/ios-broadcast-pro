@@ -21,14 +21,15 @@ for SDK in iphoneos iphonesimulator; do
   PREFIX="$WORK/install-$SDK"
   COMMON=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$SDK" -DCMAKE_OSX_ARCHITECTURES=arm64
           -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_POSITION_INDEPENDENT_CODE=ON)
+          -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
 
   echo "== mbedTLS $MBEDTLS_VERSION para $SDK"
   cmake -S mbedtls -B "build-mbedtls-$SDK" "${COMMON[@]}" \
         -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DMBEDTLS_FATAL_WARNINGS=OFF \
         -DUSE_SHARED_MBEDTLS_LIBRARY=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON
   cmake --build "build-mbedtls-$SDK" -j "$JOBS"
-  cmake --install "build-mbedtls-$SDK"
+  cmake --install "build-mbedtls-$SDK" > /dev/null
 
   echo "== SRT $SRT_VERSION para $SDK"
   cmake -S srt -B "build-srt-$SDK" "${COMMON[@]}" \
@@ -38,7 +39,7 @@ for SDK in iphoneos iphonesimulator; do
         -DSSL_LIBRARY_DIRS="$PREFIX/lib" \
         -DSSL_LIBRARIES="$PREFIX/lib/libmbedtls.a;$PREFIX/lib/libmbedx509.a;$PREFIX/lib/libmbedcrypto.a"
   cmake --build "build-srt-$SDK" -j "$JOBS"
-  cmake --install "build-srt-$SDK"
+  cmake --install "build-srt-$SDK" > /dev/null
 
   mkdir -p "$OUT/$SDK/lib"
   cp "$PREFIX/lib/libsrt.a" "$PREFIX/lib/libmbedtls.a" "$PREFIX/lib/libmbedx509.a" "$PREFIX/lib/libmbedcrypto.a" "$OUT/$SDK/lib/"
