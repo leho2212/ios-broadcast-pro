@@ -53,7 +53,14 @@ to 30 ffmpeg -nostdin -y -v warning -rtsp_transport tcp -i "rtsp://127.0.0.1:$RT
 probe "$OUT/rtsp_tcp.mkv" "RTSP/TCP"
 to 30 ffmpeg -nostdin -y -v warning -rtsp_transport udp -i "rtsp://127.0.0.1:$RTSP_PORT/live" -t 8 -c copy "$OUT/rtsp_udp.mkv" > "$OUT/ffmpeg_rtsp_udp.log" 2>&1
 probe "$OUT/rtsp_udp.mkv" "RTSP/UDP"
-to 30 ffmpeg -nostdin -y -v warning -i "srt://127.0.0.1:$SRT_PORT?mode=caller&latency=120000" -t 8 -c copy "$OUT/srt.ts" > "$OUT/ffmpeg_srt.log" 2>&1
+if ffmpeg -hide_banner -protocols 2>/dev/null | grep -qx ' *srt'; then
+  say "Receptor SRT: FFmpeg"
+  to 30 ffmpeg -nostdin -y -v warning -i "srt://127.0.0.1:$SRT_PORT?mode=caller&latency=120000" -t 8 -c copy "$OUT/srt.ts" > "$OUT/ffmpeg_srt.log" 2>&1
+else
+  # El FFmpeg de Homebrew puede venir sin SRT: se recibe con srt-live-transmit (libsrt oficial).
+  say "Receptor SRT: srt-live-transmit (este FFmpeg no incluye SRT)"
+  to 12 srt-live-transmit -q "srt://127.0.0.1:$SRT_PORT?mode=caller&latency=120" file://con > "$OUT/srt.ts" 2> "$OUT/ffmpeg_srt.log"
+fi
 probe "$OUT/srt.ts" "SRT (iPhone Listener)"
 
 ffmpeg -nostdin -y -v error -ss 4 -i "$OUT/srt.ts" -frames:v 1 "$OUT/fotograma_srt.png" 2>/dev/null || true

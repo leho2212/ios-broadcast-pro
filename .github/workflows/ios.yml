@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Herramientas
-        run: brew install xcodegen ffmpeg coreutils
+        run: brew install xcodegen ffmpeg coreutils srt
       - name: Versión de Xcode
         run: xcodebuild -version
       - name: Caché de libsrt para iOS

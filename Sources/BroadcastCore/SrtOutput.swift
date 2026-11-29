@@ -268,13 +268,14 @@ public final class SrtOutput: BaseSink, @unchecked Sendable {
         }
     }
 
-    public override func send(_ frame: EncodedFrame) throws {
+    public override func send(_ frame: EncodedFrame) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
-        if sock == SRT_INVALID_SOCK { stats.framesDropped(); return }
+        if sock == SRT_INVALID_SOCK { stats.framesDropped(); return false }
         switch frame.kind {
         case .video: muxer.writeVideo(frame.data, ptsUs: frame.ptsUs, keyFrame: frame.isKeyFrame)
         case .audio: muxer.writeAudio(frame.data, ptsUs: frame.ptsUs)
         }
+        return sock != SRT_INVALID_SOCK
     }
 
     public override func describeEndpoint() -> String {

@@ -145,8 +145,7 @@ open class BaseSink: OutputSink, @unchecked Sendable {
             cond.unlock()
             do {
                 if let f {
-                    try send(f)
-                    stats.frameSent()
+                    if try send(f) { stats.frameSent() }
                 } else {
                     onIdle()
                 }
@@ -171,8 +170,9 @@ open class BaseSink: OutputSink, @unchecked Sendable {
     open func onConfigChanged() {}
     open func onIdle() {}
     open func onSendError(_ error: Error) { setState(.error, "\(error)") }
-    /// Se ejecuta en el hilo de envío de la salida.
-    open func send(_ frame: EncodedFrame) throws {}
+    /// Se ejecuta en el hilo de envío de la salida. Devuelve `false` si la trama no llegó a
+    /// ningún receptor (sin conexión o sin clientes), para que no cuente como enviada.
+    open func send(_ frame: EncodedFrame) throws -> Bool { true }
     open func describeEndpoint() -> String { name }
 }
 

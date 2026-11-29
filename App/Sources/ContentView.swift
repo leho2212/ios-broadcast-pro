@@ -72,10 +72,13 @@ struct ContentView: View {
 
     private var statusPill: some View {
         let live = engine.outputs.contains { $0.state == .live }
-        let text = !engine.isLive ? "LISTO" : (live ? "EN DIRECTO" : "CONECTANDO")
+        let connecting = engine.outputs.contains { $0.state == .connecting || $0.state == .reconnecting }
+        let text = !engine.isLive ? "LISTO" : (live ? "EN DIRECTO" : (connecting ? "CONECTANDO" : "ESPERANDO"))
         let color: Color = !engine.isLive ? .gray : (live ? .red : .orange)
         return Text(text)
             .font(.caption.weight(.heavy))
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(color, in: Capsule())
             .foregroundStyle(.white)
