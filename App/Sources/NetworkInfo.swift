@@ -1,24 +1,10 @@
 import Foundation
 import Darwin
 
-/// Direcciones IPv4 del iPhone por interfaz (Wi-Fi, Ethernet por adaptador USB-C/Lightning,
-/// punto de acceso personal, datos móviles).
+/// Redes IPv4 activas del iPhone (Wi-Fi, Ethernet por adaptador, punto de acceso, datos móviles, VPN).
 enum NetworkInfo {
-    struct Address: Identifiable, Hashable {
-        let interface: String
-        let ip: String
-        var id: String { interface + ip }
-        var label: String {
-            if interface == "en0" { return "Wi-Fi" }
-            if interface.hasPrefix("en") { return "Ethernet/USB (\(interface))" }
-            if interface.hasPrefix("bridge") { return "Punto de acceso (\(interface))" }
-            if interface.hasPrefix("pdp_ip") { return "Datos móviles" }
-            return interface
-        }
-    }
-
-    static func addresses() -> [Address] {
-        var result: [Address] = []
+    static func links() -> [LinkInfo] {
+        var result: [LinkInfo] = []
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return [] }
         defer { freeifaddrs(ifaddr) }
@@ -28,24 +14,35 @@ enum NetworkInfo {
             p = i.ifa_next
             guard let sa = i.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET),
                   (i.ifa_flags & UInt32(IFF_UP)) != 0, (i.ifa_flags & UInt32(IFF_LOOPBACK)) == 0 else { continue }
-            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-            if getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
-                let name = String(cString: i.ifa_name)
-                let ip = String(cString: host)
-                if !ip.hasPrefix("169.254.") { result.append(Address(interface: name, ip: ip)) }
-            }
+            let ip = numeric(sa)
+            guard let ip, !ip.hasPrefix("169.254.") else { continue }
+            let mask = i.ifa_netmask.flatMap(numeric) ?? "255.255.255.0"
+            let name = String(cString: i.ifa_name)
+            result.append(LinkInfo(name: name, kind: LinkInfo.kind(forInterface: name), ipv4: ip,
+                                   prefixLength: RoutePlanner.prefixLength(netmask: mask)))
         }
-        // Wi-Fi y Ethernet primero.
-        return result.sorted { rank($0.interface) < rank($1.interface) }
+        return result.sorted { rank($0.kind) < rank($1.kind) }
     }
 
-    private static func rank(_ n: String) -> Int {
-        if n == "en0" { return 0 }
-        if n.hasPrefix("en") { return 1 }
-        if n.hasPrefix("bridge") { return 2 }
-        return 3
+    private static func numeric(_ sa: UnsafeMutablePointer<sockaddr>) -> String? {
+        var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+        guard getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { return nil }
+        return String(cString: host)
     }
 
-    /// IP preferida para mostrar en las URL (Wi-Fi o Ethernet).
-    static var primaryIP: String { addresses().first?.ip ?? "0.0.0.0" }
+    private static func rank(_ k: LinkKind) -> Int {
+        switch k {
+        case .ethernet: return 0
+        case .wifi: return 1
+        case .hotspot: return 2
+        case .vpn: return 3
+        case .other: return 4
+        case .cellular: return 5
+        }
+    }
+
+    /// IP que se muestra en las URL (la red local preferida).
+    static var primaryIP: String {
+        RoutePlanner.plan(links: links(), destination: nil, direction: .inbound).advertisedIp ?? "0.0.0.0"
+    }
 }
