@@ -1,0 +1,17 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-11-29 17:18:42.184 Df BroadcastPro[6157:5b06] [com.broadcastpro.ios:app] 17:18:42.175 I Señal de prueba 1280x720@30 con tono de 1 kHz
+2026-11-29 17:18:42.184 Df BroadcastPro[6157:5b06] [com.broadcastpro.ios:app] 17:18:42.185 I Transmisión iniciada
+2026-11-29 17:18:42.461 Df BroadcastPro[6157:5b1a] [com.broadcastpro.ios:app] 17:18:42.462 W VideoToolbox sin modo de baja latencia (-12908); se usa el modo estándar
+2026-11-29 17:18:42.463 Df BroadcastPro[6157:5b1a] [com.broadcastpro.ios:app] 17:18:42.464 I Codificador H.264 1280x720@30 8000 kb/s, GOP 30, perfil High
+2026-11-29 17:18:42.709 Df BroadcastPro[6157:5b12] [com.broadcastpro.ios:app] 17:18:42.708 I AAC-LC 48000 Hz, 1 canal(es), 128 kb/s (entrada: 48000 Hz, 1 canal(es))
+2026-11-29 17:18:42.740 Df BroadcastPro[6157:5b98] [com.broadcastpro.ios:app] 17:18:42.740 I H.264: VideoConfig(1280x720@30, sps=21B, pps=4B)
+2026-11-29 17:19:22.504 Df BroadcastPro[6157:63d5] [com.broadcastpro.ios:app] 17:19:22.505 I Conexión RTSP desde 127.0.0.1
+2026-11-29 17:19:22.655 Df BroadcastPro[6157:63d5] [com.broadcastpro.ios:app] 17:19:22.656 I Cliente 127.0.0.1 reproduciendo (TCP)
+2026-11-29 17:19:30.938 Df BroadcastPro[6157:63d5] [com.broadcastpro.ios:app] 17:19:30.938 I Conexión RTSP cerrada: 127.0.0.1
+2026-11-29 17:19:40.407 Df BroadcastPro[6157:68e9] [com.broadcastpro.ios:app] 17:19:40.408 I Conexión RTSP desde 127.0.0.1
+2026-11-29 17:19:40.426 Df BroadcastPro[6157:68e9] [com.broadcastpro.ios:app] 17:19:40.426 I Cliente 127.0.0.1 reproduciendo (UDP)
+2026-11-29 17:19:48.797 Df BroadcastPro[6157:68e9] [com.broadcastpro.ios:app] 17:19:48.797 I Conexión RTSP cerrada: 127.0.0.1
+2026-11-29 17:19:50.167 Df BroadcastPro[6157:5b7e] [com.broadcastpro.ios:app] 17:19:50.166 I SRT: receptor conectado desde 127.0.0.1:57754
+2026-11-29 17:19:50.167 Df BroadcastPro[6157:5b7e] [com.broadcastpro.ios:app] 17:19:50.168 I SRT conectado (Listener) 192.168.1.100:9000, latencia 120 ms
+2026-11-29 17:20:02.251 Df BroadcastPro[6157:5b7f] [com.broadcastpro.ios:app] 17:20:02.252 I SRT: conexión perdida (Connection was broken)

@@ -1,0 +1,18 @@
+Simulador: iPhone SE (3rd generation) (1A85B48F-CECD-47A0-955A-506ACA3DE106) (Shutdown) 
+App lanzada: com.broadcastpro.ios: 6157
+[RTSP/TCP] pistas:
+    stream|index=0|codec_name=h264|width=1280|height=720
+    stream|index=1|codec_name=aac|sample_rate=48000|channels=1
+[RTSP/TCP] vídeo=241 paquetes, audio=348 paquetes, errores de decodificación: ninguno
+[RTSP/UDP] pistas:
+    stream|index=0|codec_name=h264|width=1280|height=720
+    stream|index=1|codec_name=aac|sample_rate=48000|channels=1
+[RTSP/UDP] vídeo=240 paquetes, audio=347 paquetes, errores de decodificación: ninguno
+Receptor SRT: srt-live-transmit (este FFmpeg no incluye SRT)
+[SRT (iPhone Listener)] pistas:
+    
+    program|stream|index=0|codec_name=h264|width=1280|height=720
+    stream|index=0|codec_name=h264|width=1280|height=720
+    stream|index=1|codec_name=aac|sample_rate=48000|channels=1
+[SRT (iPhone Listener)] vídeo=346 paquetes, audio=540 paquetes, errores de decodificación: ninguno
+RESULTADO: correcto
